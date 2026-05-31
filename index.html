@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liz's Budget Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #faf7f2;
+    color: #1f1d1a;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 28px;
+    color: #1f1d1a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header h1 .leaf { color: #c2410c; }
+  .header p { color: #6b6660; font-size: 14px; margin-top: 4px; }
+  .header-controls { display: flex; gap: 8px; align-items: center; }
+
+  /* Period bar */
+  .period-bar {
+    background: white;
+    border: 1px solid #e8e0d4;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .period-bar .nav-btn {
+    background: #f5efe5;
+    border: 1px solid #e8e0d4;
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    cursor: pointer;
+    color: #1f1d1a;
+  }
+  .period-bar .nav-btn:hover { background: #ebe2d2; }
+  .period-info { text-align: center; flex: 1; min-width: 200px; }
+  .period-info .range { font-size: 18px; font-weight: 700; }
+  .period-info .payday {
+    font-size: 12px;
+    margin-top: 2px;
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .payday.cushman { background: #fef3c7; color: #92400e; }
+  .payday.bakery { background: #fce7f3; color: #9d174d; }
+  .period-info .today-tag { font-size: 11px; color: #6b6660; margin-left: 8px; }
+  .jump-today {
+    background: transparent;
+    border: 1px dashed #c2410c;
+    color: #c2410c;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .jump-today:hover { background: #fef3e7; }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #e8e0d4;
+  }
+  .stat-label { font-size: 12px; color: #6b6660; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: #94908a; margin-top: 4px; }
+  .positive { color: #15803d; }
+  .negative { color: #b91c1c; }
+  .stat-card.income { border-top: 3px solid #15803d; }
+  .stat-card.fixed { border-top: 3px solid #6366f1; }
+  .stat-card.variable { border-top: 3px solid #c2410c; }
+  .stat-card.remaining { border-top: 3px solid #1f1d1a; }
+
+  /* Panels */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .panel {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #e8e0d4;
+  }
+  .panel h2 {
+    font-size: 15px;
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .panel p.hint { color: #6b6660; font-size: 12px; margin-bottom: 12px; }
+
+  textarea, input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #e8e0d4;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fdfbf7;
+  }
+  textarea:focus, input:focus, select:focus {
+    outline: none;
+    border-color: #c2410c;
+    background: white;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+
+  .form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .form-row > * { flex: 1; }
+  .form-row .small { flex: 0 0 110px; }
+
+  button {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: #c2410c; color: white; }
+  .btn-primary:hover { background: #9a3412; }
+  .btn-secondary { background: #f5efe5; color: #1f1d1a; }
+  .btn-secondary:hover { background: #ebe2d2; }
+  .btn-icon {
+    background: transparent;
+    color: #6b6660;
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+  .btn-icon:hover { color: #c2410c; }
+  .btn-danger { background: #b91c1c; color: white; }
+
+  /* Categories */
+  .cat-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .cat-row {
+    background: white;
+    border: 1px solid #e8e0d4;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .cat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .cat-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .cat-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .cat-meta { font-size: 12px; color: #6b6660; }
+  .cat-meta .over { color: #b91c1c; font-weight: 600; }
+  .bar-track {
+    height: 8px;
+    background: #f5efe5;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.3s;
+    border-radius: 4px;
+  }
+  .cat-fixed-note {
+    font-size: 11px;
+    color: #6b6660;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* Transactions */
+  .tx-list {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e8e0d4;
+    overflow: hidden;
+  }
+  .tx-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e8e0d4;
+    background: #faf7f2;
+  }
+  .tx-list-header h2 { font-size: 15px; font-weight: 700; }
+  .tx-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #f5efe5;
+    align-items: center;
+  }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-row:hover { background: #faf7f2; }
+  .tx-desc { font-weight: 500; font-size: 14px; }
+  .tx-meta { font-size: 12px; color: #6b6660; margin-top: 2px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tx-cat-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+  }
+  .tx-date { font-size: 12px; color: #6b6660; min-width: 80px; text-align: right; }
+  .tx-amount { font-weight: 700; min-width: 80px; text-align: right; }
+  .tx-fixed-badge {
+    background: #6366f1;
+    color: white;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .tx-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: #94908a;
+    font-size: 14px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 29, 26, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal {
+    background: #faf7f2;
+    border-radius: 16px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal h2 { font-size: 20px; margin-bottom: 4px; }
+  .modal-section { margin: 20px 0; }
+  .modal-section h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6b6660;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e8e0d4;
+  }
+  .modal-close {
+    float: right;
+    background: transparent;
+    font-size: 20px;
+    color: #6b6660;
+  }
+
+  .settings-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 110px 80px 32px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .settings-row input[type="color"] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #e8e0d4;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .settings-row input { font-size: 13px; }
+
+  .fixed-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 1fr 32px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .fixed-row input, .fixed-row select { font-size: 13px; }
+
+  .job-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 130px;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 12px;
+  }
+  .job-row label { font-size: 11px; color: #6b6660; display: block; margin-bottom: 3px; }
+  .job-row input { font-size: 13px; }
+
+  .parse-result {
+    background: white;
+    border: 1px solid #e8e0d4;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .parse-result-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 36px; gap: 8px; align-items: center; }
+  .parse-result-row input, .parse-result-row select { font-size: 13px; padding: 6px 8px; }
+
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 8px 0;
+    user-select: none;
+  }
+  details[open] summary { margin-bottom: 8px; }
+
+  .label-tiny {
+    font-size: 11px;
+    color: #6b6660;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .info-banner {
+    background: #fef3e7;
+    border: 1px solid #fcd9b6;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #7c2d12;
+    margin-bottom: 16px;
+  }
+  .info-banner strong { font-weight: 700; }
+
+  @media (max-width: 600px) {
+    .tx-row {
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+    }
+    .tx-date { text-align: left; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+/* ====================================================================
+   LIZ'S BUDGET TRACKER
+   Weekly periods (Friday-Thursday) with alternating two-job paydays.
+   Storage key isolated to "lizBudgetTracker_v1" so this never collides
+   with any other tracker on the same browser.
+==================================================================== */
+
+const STORAGE_KEY = 'lizBudgetTracker_v1';
+
+// ---------- Defaults (Liz's setup) ----------
+const DEFAULT_CATEGORIES = [
+  // Fixed-bill-driven categories
+  { id: 'housing',       name: 'Housing',       weeklyBudget: 107.50, color: '#6366f1', keywords: ['rent','lease','landlord'] },
+  { id: 'transport',     name: 'Transportation',weeklyBudget: 125.00, color: '#0ea5e9', keywords: ['car payment','auto loan'] },
+  { id: 'carinsurance',  name: 'Car Insurance', weeklyBudget: 57.50,  color: '#7c3aed', keywords: ['insurance','geico','progressive','state farm','allstate'] },
+  { id: 'utilities',     name: 'Utilities',     weeklyBudget: 10.00,  color: '#06b6d4', keywords: ['phone','verizon','att','t-mobile','electric','gas bill','water'] },
+  { id: 'subscriptions', name: 'Subscriptions', weeklyBudget: 9.50,   color: '#a855f7', keywords: ['netflix','spotify','prime','hulu','disney','apple'] },
+  // Variable categories
+  { id: 'gas',           name: 'Gas',           weeklyBudget: 25.00,  color: '#f59e0b', keywords: ['shell','exxon','bp','chevron','speedway','gas station','sheetz','wawa','sunoco','marathon'] },
+  { id: 'groceries',     name: 'Groceries',     weeklyBudget: 25.00,  color: '#10b981', keywords: ['kroger','walmart','aldi','publix','food lion','harris teeter','grocery','market','trader','whole foods'] },
+  { id: 'petfood',       name: 'Pet Food',      weeklyBudget: 57.50,  color: '#d97706', keywords: ['petsmart','petco','chewy','pet food','dog food','cat food'] },
+  // Catch-all
+  { id: 'other',         name: 'Other',         weeklyBudget: 0,      color: '#78716c', keywords: [] },
+];
+
+const DEFAULT_FIXED_BILLS = [
+  // monthly amount, categoryId, day of month it nominally hits (informational only — bills are split across the 4 weekly periods of each month)
+  { id: 'bill_rent',    name: 'Rent',          monthlyAmount: 430, categoryId: 'housing'      },
+  { id: 'bill_car',     name: 'Car Payment',   monthlyAmount: 500, categoryId: 'transport'    },
+  { id: 'bill_ins',     name: 'Car Insurance', monthlyAmount: 230, categoryId: 'carinsurance' },
+  { id: 'bill_phone',   name: 'Phone',         monthlyAmount:  40, categoryId: 'utilities'    },
+  { id: 'bill_subs',    name: 'Subscriptions', monthlyAmount:  38, categoryId: 'subscriptions'},
+];
+
+const DEFAULT_JOBS = [
+  // Anchor: Cushman paid Friday May 29, 2026. Bakery paid the alternating Friday (June 5, 2026).
+  { id: 'cushman', name: 'Cushman', netAmount: 1150, anchorPaydayISO: '2026-05-29', color: '#92400e' },
+  { id: 'bakery',  name: 'Bakery',  netAmount: 1150, anchorPaydayISO: '2026-06-05', color: '#9d174d' },
+];
+
+// Anchor date for weekly periods: Friday May 29, 2026 (start of Liz's first weekly period)
+const PERIOD_ANCHOR_ISO = '2026-05-29';
+const PERIOD_LENGTH_DAYS = 7;
+
+// ---------- State ----------
+let state = {
+  categories: [],
+  fixedBills: [],
+  jobs: [],
+  transactions: [],         // { id, date (ISO), amount, categoryId, description, isFixed?, fixedBillId?, periodOverrideKey? }
+  incomeAdjustments: {},    // periodKey -> { jobId: actualAmount }  (overrides default net)
+  currentPeriodKey: null,
+  modal: null,              // null | 'settings' | 'fixedBills' | 'jobs' | 'parse'
+  parseResults: null,
+};
+
+// ---------- Helpers ----------
+function isoToDate(iso) {
+  // Parse YYYY-MM-DD as a *local* date, not UTC (avoid TZ shifts)
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function dateToISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+function daysBetween(a, b) {
+  // a, b are Date objects (local). Returns whole days b - a.
+  const MS = 24 * 60 * 60 * 1000;
+  const a0 = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  const b0 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((b0 - a0) / MS);
+}
+function formatDate(iso) {
+  const d = isoToDate(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function formatDateLong(iso) {
+  const d = isoToDate(iso);
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function fmt$(n) {
+  if (n == null || isNaN(n)) return '$0.00';
+  const neg = n < 0;
+  const abs = Math.abs(n);
+  return (neg ? '-$' : '$') + abs.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+
+// ---------- Period engine ----------
+function periodFromDate(iso) {
+  // Returns the periodKey containing the given ISO date.
+  // periodKey = ISO date of the period's first day (always a Friday given the anchor).
+  const target = isoToDate(iso);
+  const anchor = isoToDate(PERIOD_ANCHOR_ISO);
+  const diff = daysBetween(anchor, target);
+  // Use floor so dates before anchor still resolve correctly
+  const periodIndex = Math.floor(diff / PERIOD_LENGTH_DAYS);
+  const periodStart = addDays(anchor, periodIndex * PERIOD_LENGTH_DAYS);
+  return dateToISO(periodStart);
+}
+function periodKeyOffset(periodKey, n) {
+  // Returns periodKey shifted by n periods.
+  const start = isoToDate(periodKey);
+  return dateToISO(addDays(start, n * PERIOD_LENGTH_DAYS));
+}
+function periodRange(periodKey) {
+  const start = isoToDate(periodKey);
+  const end = addDays(start, PERIOD_LENGTH_DAYS - 1);
+  return { startISO: dateToISO(start), endISO: dateToISO(end) };
+}
+function periodPayday(periodKey) {
+  // Figure out which job pays in this period.
+  // Each job pays every 14 days starting at its anchor payday. Period length is 7 days.
+  // So in any given 7-day period, exactly one job's payday lands (assuming the two job anchors are offset by 7 days).
+  const { startISO, endISO } = periodRange(periodKey);
+  const start = isoToDate(startISO);
+  const end = isoToDate(endISO);
+  for (const job of state.jobs) {
+    const jobAnchor = isoToDate(job.anchorPaydayISO);
+    const diff = daysBetween(jobAnchor, start);
+    // Closest payday >= start
+    const cyclesFromAnchor = Math.ceil(diff / 14);
+    let candidate = addDays(jobAnchor, cyclesFromAnchor * 14);
+    if (candidate < start) candidate = addDays(candidate, 14);
+    if (candidate >= start && candidate <= end) {
+      return { jobId: job.id, jobName: job.name, paydayISO: dateToISO(candidate), color: job.color };
+    }
+    // Also check the previous one (in case of edge wrap)
+    candidate = addDays(jobAnchor, (cyclesFromAnchor - 1) * 14);
+    if (candidate >= start && candidate <= end) {
+      return { jobId: job.id, jobName: job.name, paydayISO: dateToISO(candidate), color: job.color };
+    }
+  }
+  return null;
+}
+function periodIncome(periodKey) {
+  const payday = periodPayday(periodKey);
+  if (!payday) return { amount: 0, source: 'No paycheck this period' };
+  const job = state.jobs.find(j => j.id === payday.jobId);
+  const adj = (state.incomeAdjustments[periodKey] || {})[payday.jobId];
+  const amount = adj != null ? adj : job.netAmount;
+  return { amount, source: job.name, jobId: job.id, paydayISO: payday.paydayISO };
+}
+
+// ---------- Fixed bills → weekly share ----------
+function fixedSharesForPeriod(periodKey) {
+  // Each bill's monthly amount is divided by 4 (one weekly share per period).
+  // Period overrides allow user to skip/edit a particular period's share via transactions.
+  return state.fixedBills.map(b => ({
+    billId: b.id,
+    name: b.name,
+    categoryId: b.categoryId,
+    amount: b.monthlyAmount / 4,
+  }));
+}
+
+// ---------- Transactions for a period ----------
+function transactionsInPeriod(periodKey) {
+  const { startISO, endISO } = periodRange(periodKey);
+  return state.transactions.filter(t => {
+    if (t.periodOverrideKey) return t.periodOverrideKey === periodKey;
+    return t.date >= startISO && t.date <= endISO;
+  });
+}
+
+// Auto-injected fixed-bill rows for display & totals (not stored as real transactions
+// unless the user "books" them; they roll up into the per-category spend automatically).
+function effectiveFixedRowsForPeriod(periodKey) {
+  // Has the user manually overridden any fixed bill for this period? (e.g., booked a one-time
+  // edit). For v1 we keep this simple: fixed bills always count their weekly share, and the
+  // user can add manual transactions on top for variance.
+  return fixedSharesForPeriod(periodKey).map(s => ({
+    id: 'fixed_' + s.billId + '_' + periodKey,
+    date: periodKey,
+    amount: s.amount,
+    categoryId: s.categoryId,
+    description: s.name,
+    isFixed: true,
+    fixedBillId: s.billId,
+  }));
+}
+
+// ---------- Totals ----------
+function periodSummary(periodKey) {
+  const fixedRows = effectiveFixedRowsForPeriod(periodKey);
+  const userTxs = transactionsInPeriod(periodKey);
+  const allRows = [...fixedRows, ...userTxs];
+
+  const byCategory = {};
+  state.categories.forEach(c => { byCategory[c.id] = { spent: 0, fixedSpent: 0, varSpent: 0 }; });
+  allRows.forEach(r => {
+    if (!byCategory[r.categoryId]) byCategory[r.categoryId] = { spent: 0, fixedSpent: 0, varSpent: 0 };
+    byCategory[r.categoryId].spent += r.amount;
+    if (r.isFixed) byCategory[r.categoryId].fixedSpent += r.amount;
+    else byCategory[r.categoryId].varSpent += r.amount;
+  });
+
+  const totalSpent = allRows.reduce((s, r) => s + r.amount, 0);
+  const totalFixed = fixedRows.reduce((s, r) => s + r.amount, 0);
+  const totalVariable = userTxs.reduce((s, r) => s + r.amount, 0);
+  const income = periodIncome(periodKey);
+
+  return {
+    byCategory,
+    totalSpent,
+    totalFixed,
+    totalVariable,
+    incomeAmount: income.amount,
+    incomeSource: income.source,
+    incomeJobId: income.jobId,
+    paydayISO: income.paydayISO,
+    remaining: income.amount - totalSpent,
+    allRows,
+  };
+}
+
+// ---------- Storage ----------
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      categories: state.categories,
+      fixedBills: state.fixedBills,
+      jobs: state.jobs,
+      transactions: state.transactions,
+      incomeAdjustments: state.incomeAdjustments,
+    }));
+  } catch (e) { console.error('save failed', e); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      state.fixedBills = JSON.parse(JSON.stringify(DEFAULT_FIXED_BILLS));
+      state.jobs = JSON.parse(JSON.stringify(DEFAULT_JOBS));
+      state.transactions = [];
+      state.incomeAdjustments = {};
+      save();
+      return;
+    }
+    const data = JSON.parse(raw);
+    state.categories = data.categories || DEFAULT_CATEGORIES;
+    state.fixedBills = data.fixedBills || DEFAULT_FIXED_BILLS;
+    state.jobs = data.jobs || DEFAULT_JOBS;
+    state.transactions = data.transactions || [];
+    state.incomeAdjustments = data.incomeAdjustments || {};
+  } catch (e) {
+    console.error('load failed, resetting', e);
+    state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    state.fixedBills = JSON.parse(JSON.stringify(DEFAULT_FIXED_BILLS));
+    state.jobs = JSON.parse(JSON.stringify(DEFAULT_JOBS));
+    state.transactions = [];
+    state.incomeAdjustments = {};
+  }
+}
+
+// ---------- Category matching ----------
+function guessCategory(description) {
+  const d = description.toLowerCase();
+  for (const c of state.categories) {
+    for (const kw of (c.keywords || [])) {
+      if (kw && d.includes(kw.toLowerCase())) return c.id;
+    }
+  }
+  return 'other';
+}
+
+// ---------- Manual entry parsers ----------
+function parseManualLine(line) {
+  // "spent X on Y" / "X for Y" / "X Y" — return { amount, description } or null
+  let m;
+  m = line.match(/\$?\s*(\d+(?:\.\d{1,2})?)\s+(?:on|for|at)\s+(.+)/i);
+  if (m) return { amount: parseFloat(m[1]), description: m[2].trim() };
+  m = line.match(/(.+?)\s+\$?\s*(\d+(?:\.\d{1,2})?)\s*$/);
+  if (m) return { amount: parseFloat(m[2]), description: m[1].trim() };
+  m = line.match(/^\$?\s*(\d+(?:\.\d{1,2})?)\s+(.+)/);
+  if (m) return { amount: parseFloat(m[1]), description: m[2].trim() };
+  return null;
+}
+function parseStatement(text) {
+  // Lenient: each line, find a dollar amount and use the surrounding text as description.
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const line of lines) {
+    // skip header-ish lines
+    if (/^(date|description|amount|total|balance)/i.test(line)) continue;
+    const amtMatch = line.match(/\$?\s*(\d+(?:,\d{3})*\.\d{2})/);
+    if (!amtMatch) continue;
+    const amount = parseFloat(amtMatch[1].replace(/,/g, ''));
+    if (amount <= 0 || amount > 10000) continue;
+    let desc = line.replace(amtMatch[0], '').trim();
+    // strip leading date
+    desc = desc.replace(/^\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?/, '').trim();
+    desc = desc.replace(/^[\-•\s]+/, '').trim();
+    if (!desc) desc = 'Unknown';
+    out.push({
+      id: uid(),
+      amount,
+      description: desc,
+      date: dateToISO(new Date()),
+      categoryId: guessCategory(desc),
+    });
+  }
+  return out;
+}
+
+// ====================================================================
+// RENDER
+// ====================================================================
+function render() {
+  if (!state.currentPeriodKey) state.currentPeriodKey = periodFromDate(dateToISO(new Date()));
+  const app = document.getElementById('app');
+  const pk = state.currentPeriodKey;
+  const { startISO, endISO } = periodRange(pk);
+  const summary = periodSummary(pk);
+  const payday = periodPayday(pk);
+  const todayISO = dateToISO(new Date());
+  const todayPeriodKey = periodFromDate(todayISO);
+  const isCurrent = pk === todayPeriodKey;
+
+  app.innerHTML = `
+    <div class="header">
+      <div>
+        <h1><span class="leaf">🌿</span> Liz's Budget Tracker</h1>
+        <p>Weekly periods • Two-job income tracking</p>
+      </div>
+      <div class="header-controls">
+        <button class="btn-secondary" onclick="openModal('jobs')">💼 Jobs</button>
+        <button class="btn-secondary" onclick="openModal('fixedBills')">📋 Fixed Bills</button>
+        <button class="btn-secondary" onclick="openModal('settings')">⚙️ Categories</button>
+      </div>
+    </div>
+
+    <div class="period-bar">
+      <button class="nav-btn" onclick="shiftPeriod(-1)">‹</button>
+      <div class="period-info">
+        <div class="range">
+          ${formatDate(startISO)} – ${formatDate(endISO)}
+          ${isCurrent ? '<span class="today-tag">• current week</span>' : ''}
+        </div>
+        ${payday ? `<span class="payday ${payday.jobId}">${payday.jobName} payday • ${formatDateLong(payday.paydayISO)}</span>` : '<span class="payday" style="background:#f5efe5;color:#6b6660;">No payday this week</span>'}
+      </div>
+      <button class="nav-btn" onclick="shiftPeriod(1)">›</button>
+      ${!isCurrent ? `<button class="jump-today" onclick="jumpToToday()">Jump to today</button>` : ''}
+    </div>
+
+    ${!isCurrent ? `<div class="info-banner">📅 Viewing <strong>${pk === todayPeriodKey ? 'current' : (isoToDate(pk) < isoToDate(todayPeriodKey) ? 'past' : 'future')}</strong> period. Expenses you add will default to this period's last day — change the date if needed.</div>` : ''}
+
+    <div class="stats">
+      <div class="stat-card income">
+        <div class="stat-label">Income</div>
+        <div class="stat-value positive">${fmt$(summary.incomeAmount)}</div>
+        <div class="stat-sub">${summary.incomeSource}</div>
+      </div>
+      <div class="stat-card fixed">
+        <div class="stat-label">Fixed bills</div>
+        <div class="stat-value">${fmt$(summary.totalFixed)}</div>
+        <div class="stat-sub">¼ monthly share</div>
+      </div>
+      <div class="stat-card variable">
+        <div class="stat-label">Variable spend</div>
+        <div class="stat-value">${fmt$(summary.totalVariable)}</div>
+        <div class="stat-sub">${transactionsInPeriod(pk).length} transactions</div>
+      </div>
+      <div class="stat-card remaining">
+        <div class="stat-label">Remaining</div>
+        <div class="stat-value ${summary.remaining >= 0 ? 'positive' : 'negative'}">${fmt$(summary.remaining)}</div>
+        <div class="stat-sub">${summary.remaining >= 0 ? 'In the green' : 'Over budget'}</div>
+      </div>
+    </div>
+
+    <div class="input-grid">
+      <div class="panel">
+        <h2>➕ Add transaction</h2>
+        <p class="hint">Manually log spending. Date defaults to today (or last day of period if viewing past/future).</p>
+        <div class="form-row">
+          <input type="text" id="man-desc" placeholder="Description (e.g. Aldi groceries)">
+        </div>
+        <div class="form-row">
+          <input type="number" step="0.01" id="man-amount" placeholder="Amount" class="small">
+          <select id="man-cat">
+            ${state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <input type="date" id="man-date" value="${isCurrent ? todayISO : endISO}">
+          <button class="btn-primary" onclick="addManualTx()">Add</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>📋 Quick entry / paste statement</h2>
+        <p class="hint">Paste lines like "spent 12.50 on coffee" or paste a credit card statement.</p>
+        <textarea id="paste-area" placeholder="spent 12.50 on coffee&#10;Kroger 84.32&#10;Or paste a statement…"></textarea>
+        <div class="form-row" style="margin-top:10px;">
+          <button class="btn-secondary" onclick="parseQuick()">Parse & review</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px;">
+      <h2>📊 This week's categories</h2>
+      <div class="cat-list">
+        ${state.categories.map(c => renderCatRow(c, summary.byCategory[c.id] || { spent: 0, fixedSpent: 0, varSpent: 0 })).join('')}
+      </div>
+    </div>
+
+    <div class="tx-list">
+      <div class="tx-list-header">
+        <h2>📒 This week's transactions</h2>
+        <span style="font-size:12px;color:#6b6660;">${summary.allRows.length} items</span>
+      </div>
+      ${summary.allRows.length === 0 ? `<div class="tx-empty">No transactions yet this week.</div>` :
+        [...summary.allRows].sort((a,b) => b.date.localeCompare(a.date)).map(t => renderTxRow(t)).join('')}
+    </div>
+
+    ${state.modal ? renderModal() : ''}
+  `;
+
+  attachHandlers();
+}
+
+function renderCatRow(c, sum) {
+  const pct = c.weeklyBudget > 0 ? Math.min(100, (sum.spent / c.weeklyBudget) * 100) : 0;
+  const over = sum.spent > c.weeklyBudget && c.weeklyBudget > 0;
+  const fillColor = over ? '#b91c1c' : c.color;
+  const hasFixed = sum.fixedSpent > 0;
+  return `
+    <div class="cat-row">
+      <div class="cat-header">
+        <div class="cat-name"><span class="cat-dot" style="background:${c.color}"></span>${c.name}</div>
+        <div class="cat-meta ${over ? 'over' : ''}">
+          ${fmt$(sum.spent)} ${c.weeklyBudget > 0 ? `/ ${fmt$(c.weeklyBudget)}` : ''}
+        </div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${fillColor}"></div>
+      </div>
+      ${hasFixed ? `<div class="cat-fixed-note">↳ ${fmt$(sum.fixedSpent)} fixed bill share${sum.varSpent > 0 ? `, ${fmt$(sum.varSpent)} variable` : ''}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderTxRow(t) {
+  const c = state.categories.find(x => x.id === t.categoryId) || { name: 'Other', color: '#78716c' };
+  return `
+    <div class="tx-row">
+      <div>
+        <div class="tx-desc">${escapeHtml(t.description)} ${t.isFixed ? '<span class="tx-fixed-badge">FIXED</span>' : ''}</div>
+        <div class="tx-meta">
+          <span class="tx-cat-badge" style="background:${c.color}">${c.name}</span>
+        </div>
+      </div>
+      <div class="tx-date">${formatDate(t.date)}</div>
+      <div class="tx-amount">${fmt$(t.amount)}</div>
+      <div>${t.isFixed ? '' : `<button class="btn-icon" onclick="deleteTx('${t.id}')">✕</button>`}</div>
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Modals ----------
+function renderModal() {
+  if (state.modal === 'settings') return renderSettingsModal();
+  if (state.modal === 'fixedBills') return renderFixedBillsModal();
+  if (state.modal === 'jobs') return renderJobsModal();
+  if (state.modal === 'parse') return renderParseModal();
+  return '';
+}
+
+function renderSettingsModal() {
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Categories & Budgets</h2>
+        <p style="color:#6b6660;font-size:13px;margin-bottom:10px;">Weekly budget per category. Auto-match keywords help the statement parser tag transactions.</p>
+        <div class="modal-section">
+          ${state.categories.map((c, i) => `
+            <div class="settings-row">
+              <input type="color" value="${c.color}" oninput="updateCat(${i}, 'color', this.value)">
+              <input type="text" value="${escapeHtml(c.name)}" oninput="updateCat(${i}, 'name', this.value)" placeholder="Name">
+              <input type="number" step="0.01" value="${c.weeklyBudget}" oninput="updateCat(${i}, 'weeklyBudget', parseFloat(this.value)||0)" placeholder="$/week">
+              <input type="text" value="${(c.keywords||[]).join(', ')}" oninput="updateCat(${i}, 'keywords', this.value.split(',').map(s=>s.trim()).filter(Boolean))" placeholder="keywords">
+              <button class="btn-icon" onclick="deleteCat(${i})">🗑️</button>
+            </div>
+          `).join('')}
+          <button class="btn-secondary" style="margin-top:8px;" onclick="addCat()">+ Add category</button>
+        </div>
+        <div style="text-align:right;">
+          <button class="btn-primary" onclick="saveAndClose()">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFixedBillsModal() {
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Fixed Monthly Bills</h2>
+        <p style="color:#6b6660;font-size:13px;margin-bottom:10px;">Each month's amount is split into 4 weekly shares. Months with 5 weekly pay periods will collect a small surplus (~25% extra), which acts as a built-in buffer.</p>
+        <div class="modal-section">
+          <div class="fixed-row" style="font-weight:600;font-size:12px;color:#6b6660;text-transform:uppercase;">
+            <div>Bill name</div><div>Monthly</div><div>Category</div><div></div>
+          </div>
+          ${state.fixedBills.map((b, i) => `
+            <div class="fixed-row">
+              <input type="text" value="${escapeHtml(b.name)}" oninput="updateBill(${i}, 'name', this.value)">
+              <input type="number" step="0.01" value="${b.monthlyAmount}" oninput="updateBill(${i}, 'monthlyAmount', parseFloat(this.value)||0)">
+              <select onchange="updateBill(${i}, 'categoryId', this.value)">
+                ${state.categories.map(c => `<option value="${c.id}" ${c.id === b.categoryId ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+              <button class="btn-icon" onclick="deleteBill(${i})">🗑️</button>
+            </div>
+          `).join('')}
+          <button class="btn-secondary" style="margin-top:8px;" onclick="addBill()">+ Add fixed bill</button>
+        </div>
+        <div class="modal-section" style="background:#fef3e7;border-radius:10px;padding:12px 16px;">
+          <strong style="font-size:13px;">Monthly fixed total:</strong> ${fmt$(state.fixedBills.reduce((s,b) => s+b.monthlyAmount, 0))}
+          &nbsp;•&nbsp;
+          <strong style="font-size:13px;">Weekly share:</strong> ${fmt$(state.fixedBills.reduce((s,b) => s+b.monthlyAmount, 0) / 4)}
+        </div>
+        <div style="text-align:right;">
+          <button class="btn-primary" onclick="saveAndClose()">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderJobsModal() {
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Jobs & Paychecks</h2>
+        <p style="color:#6b6660;font-size:13px;margin-bottom:16px;">Each job pays every 14 days from its anchor payday. With two jobs offset by 7 days, you get a paycheck every week, alternating between them. Edit the net amount or anchor date if anything changes.</p>
+        <div class="modal-section">
+          ${state.jobs.map((j, i) => `
+            <div style="background:white;border:1px solid #e8e0d4;border-radius:10px;padding:14px;margin-bottom:10px;">
+              <div class="job-row">
+                <div>
+                  <label>Job name</label>
+                  <input type="text" value="${escapeHtml(j.name)}" oninput="updateJob(${i}, 'name', this.value)">
+                </div>
+                <div>
+                  <label>Net per check</label>
+                  <input type="number" step="0.01" value="${j.netAmount}" oninput="updateJob(${i}, 'netAmount', parseFloat(this.value)||0)">
+                </div>
+                <div>
+                  <label>Anchor payday</label>
+                  <input type="date" value="${j.anchorPaydayISO}" oninput="updateJob(${i}, 'anchorPaydayISO', this.value)">
+                </div>
+              </div>
+              <div style="font-size:12px;color:#6b6660;margin-top:6px;">
+                Next paydays: ${nextPaydays(j, 3).map(d => formatDateLong(d)).join(' • ')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:right;">
+          <button class="btn-primary" onclick="saveAndClose()">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function nextPaydays(job, count) {
+  const today = isoToDate(dateToISO(new Date()));
+  const anchor = isoToDate(job.anchorPaydayISO);
+  const diff = daysBetween(anchor, today);
+  let cycles = Math.ceil(diff / 14);
+  if (cycles < 0) cycles = 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    out.push(dateToISO(addDays(anchor, (cycles + i) * 14)));
+  }
+  return out;
+}
+
+function renderParseModal() {
+  if (!state.parseResults || state.parseResults.length === 0) {
+    return `
+      <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal">
+          <button class="modal-close" onclick="closeModal()">✕</button>
+          <h2>No transactions found</h2>
+          <p style="margin-top:8px;color:#6b6660;">Couldn't parse any transactions. Try lines like "$12.50 coffee" or "spent 84 on groceries".</p>
+          <div style="text-align:right;margin-top:16px;">
+            <button class="btn-secondary" onclick="closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Review parsed transactions</h2>
+        <p style="color:#6b6660;font-size:13px;margin-bottom:12px;">${state.parseResults.length} item${state.parseResults.length === 1 ? '' : 's'} found. Review & adjust, then add.</p>
+        <div class="modal-section">
+          ${state.parseResults.map((r, i) => `
+            <div class="parse-result">
+              <div class="parse-result-row">
+                <input type="text" value="${escapeHtml(r.description)}" oninput="updateParse(${i}, 'description', this.value)">
+                <input type="number" step="0.01" value="${r.amount}" oninput="updateParse(${i}, 'amount', parseFloat(this.value)||0)">
+                <select onchange="updateParse(${i}, 'categoryId', this.value)">
+                  ${state.categories.map(c => `<option value="${c.id}" ${c.id === r.categoryId ? 'selected' : ''}>${c.name}</option>`).join('')}
+                </select>
+                <input type="date" value="${r.date}" oninput="updateParse(${i}, 'date', this.value)">
+                <button class="btn-icon" onclick="removeParse(${i})">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:right;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn-primary" onclick="confirmParse()">Add ${state.parseResults.length} transactions</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- Handlers ----------
+function attachHandlers() { /* inputs use inline handlers */ }
+
+function shiftPeriod(n) {
+  state.currentPeriodKey = periodKeyOffset(state.currentPeriodKey, n);
+  render();
+}
+function jumpToToday() {
+  state.currentPeriodKey = periodFromDate(dateToISO(new Date()));
+  render();
+}
+function openModal(name) { state.modal = name; render(); }
+function closeModal() { state.modal = null; state.parseResults = null; render(); }
+function saveAndClose() { save(); closeModal(); }
+
+function addManualTx() {
+  const desc = document.getElementById('man-desc').value.trim();
+  const amt = parseFloat(document.getElementById('man-amount').value);
+  const cat = document.getElementById('man-cat').value;
+  const date = document.getElementById('man-date').value;
+  if (!desc || !amt || amt <= 0) { alert('Need a description and amount.'); return; }
+  state.transactions.push({
+    id: uid(), date, amount: amt, categoryId: cat, description: desc,
+  });
+  save();
+  render();
+}
+
+function deleteTx(id) {
+  if (!confirm('Delete this transaction?')) return;
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function parseQuick() {
+  const text = document.getElementById('paste-area').value;
+  if (!text.trim()) { alert('Paste something first.'); return; }
+  const todayISO = dateToISO(new Date());
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  let results = [];
+  for (const line of lines) {
+    const m = parseManualLine(line);
+    if (m) {
+      results.push({
+        id: uid(),
+        amount: m.amount,
+        description: m.description,
+        date: todayISO,
+        categoryId: guessCategory(m.description),
+      });
+    }
+  }
+  // If single-line parse missed everything, try statement parser
+  if (results.length === 0) results = parseStatement(text);
+  state.parseResults = results;
+  state.modal = 'parse';
+  render();
+}
+
+function updateParse(i, field, val) {
+  if (state.parseResults[i]) state.parseResults[i][field] = val;
+}
+function removeParse(i) {
+  state.parseResults.splice(i, 1);
+  render();
+}
+function confirmParse() {
+  if (!state.parseResults) return;
+  for (const r of state.parseResults) {
+    if (!r.description || !r.amount) continue;
+    state.transactions.push({
+      id: uid(),
+      date: r.date,
+      amount: parseFloat(r.amount),
+      categoryId: r.categoryId,
+      description: r.description,
+    });
+  }
+  save();
+  closeModal();
+  document.getElementById('paste-area') && (document.getElementById('paste-area').value = '');
+}
+
+// Category management
+function updateCat(i, field, val) {
+  state.categories[i][field] = val;
+  // Don't re-render immediately to avoid losing input focus; save on Done.
+}
+function addCat() {
+  state.categories.push({ id: 'cat_' + uid(), name: 'New Category', weeklyBudget: 0, color: '#78716c', keywords: [] });
+  render();
+}
+function deleteCat(i) {
+  if (!confirm('Delete this category? Transactions tagged to it will become "Other".')) return;
+  const removed = state.categories[i].id;
+  state.categories.splice(i, 1);
+  state.transactions.forEach(t => { if (t.categoryId === removed) t.categoryId = 'other'; });
+  state.fixedBills.forEach(b => { if (b.categoryId === removed) b.categoryId = 'other'; });
+  render();
+}
+
+// Fixed bill management
+function updateBill(i, field, val) {
+  state.fixedBills[i][field] = val;
+}
+function addBill() {
+  state.fixedBills.push({ id: 'bill_' + uid(), name: 'New Bill', monthlyAmount: 0, categoryId: state.categories[0]?.id || 'other' });
+  render();
+}
+function deleteBill(i) {
+  if (!confirm('Delete this fixed bill?')) return;
+  state.fixedBills.splice(i, 1);
+  render();
+}
+
+// Job management
+function updateJob(i, field, val) {
+  state.jobs[i][field] = val;
+}
+
+// ---------- Boot ----------
+load();
+render();
+</script>
+
+</body>
+</html>
